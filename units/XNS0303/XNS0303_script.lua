@@ -8,7 +8,11 @@ local ExternalFactoryComponent = import("/lua/defaultcomponents.lua").ExternalFa
 
 XNS0303 = Class(NSeaUnit, AircraftCarrier, ExternalFactoryComponent) {
 
-    FactoryAttachBone = 'Pad2',
+    -- FAF's external factory has to sit outside the hull: if its build spot overlaps the carrier, the
+    -- engine treats the carrier as blocking it and doesn't start the next unit. No bone is far enough
+    -- back, so the factory is anchored to the stern and moved behind it.
+    FactoryAttachBone = 'Wake_Rear',
+    FactoryAttachOffset = {0, 0, -3},
     BuildAttachBone = 'Pad1',
 
     Weapons = {
@@ -93,6 +97,12 @@ XNS0303 = Class(NSeaUnit, AircraftCarrier, ExternalFactoryComponent) {
     OnStopBeingBuilt = function(self, builder, layer)
         AircraftCarrier.OnStopBeingBuilt(self, builder, layer)
         ExternalFactoryComponent.OnStopBeingBuilt(self, builder, layer)
+        -- the factory is attached to an anchor unit, which is attached to an anchor entity on the bone
+        local anchorUnit = self.ExternalFactory:GetParent()
+        local anchorEntity = anchorUnit and anchorUnit:GetParent()
+        if anchorEntity and anchorEntity ~= anchorUnit then
+            anchorEntity:SetParentOffset(self.FactoryAttachOffset)
+        end
         ChangeState(self, self.IdleState)
     end,
 
@@ -162,6 +172,7 @@ XNS0303 = Class(NSeaUnit, AircraftCarrier, ExternalFactoryComponent) {
         Main = function(self)
             self:SetBusy(true)
             self:DetachAll( self.BuildAttachBone )
+            self.UnitBeingBuilt:AttachTo( self, self.BuildAttachBone )
             self.UnitBeingBuilt:HideBone( 0, true )
             self.UnitDoneBeingBuilt = false
         end,
@@ -169,27 +180,6 @@ XNS0303 = Class(NSeaUnit, AircraftCarrier, ExternalFactoryComponent) {
         OnStopBuild = function(self, unitBeingBuilt)
             NSeaUnit.OnStopBuild(self, unitBeingBuilt)
             ExternalFactoryComponent.OnStopBuildWithStorage(self, unitBeingBuilt)
-            ChangeState(self, self.FinishedBuildingState)
-        end,
-    },
-
-    FinishedBuildingState = State {
-        Main = function(self)
-            self:SetBusy(true)
-            self.UnitBeingBuilt:DetachFrom(true)
-            self:DetachAll(self.BuildAttachBone)
-            if self:TransportHasAvailableStorage() then
-                self:AddUnitToStorage( self.UnitBeingBuilt )
-            else
-                local worldPos = self:CalculateWorldPositionFromRelative( {0, 0, -20} )
-                Warp( self.UnitBeingBuilt, self:GetPosition( self.BuildAttachBone ), self.UnitBeingBuilt:GetOrientation() )
-                IssueMoveOffFactory( { self.UnitBeingBuilt, }, worldPos )
-                self.UnitBeingBuilt:ShowBone( 0, true )
-            end
-
-            self:SetBusy(false)
-            self:RequestRefreshUI()
-            ChangeState(self, self.IdleState)
         end,
     },
 }
