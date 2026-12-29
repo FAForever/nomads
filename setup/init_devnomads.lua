@@ -11,7 +11,6 @@ dofile(InitFileDir .. '\\init_local_development.lua')
 
 -- Add our own hook to the list. Used to make our files overwrite existing files to ensure flawless operation.
 table.insert(hook, '/nomadhook')
-table.insert(hook, '/sounds')
 
 -- Now add our files to the path table. This is a bit tricky cause we need our files to be first in the list or
 -- we'll get all kinds of issues (simplest check: is there a weird icon in the campaign manager window? If yes then

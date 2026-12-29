@@ -27,7 +27,6 @@ end
 dofile(InitFileDir..'\\SupComDataPath.lua')
 -- Add our own hook to the list. Used to make our files overwrite existing files to ensure flawless operation.
 table.insert(hook, '/nomadhook')
-table.insert(hook, '/sounds')
 
 -- Clear the shader
 clear_cache()
